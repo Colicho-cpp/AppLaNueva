@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">La Nueva</string>
+
+    <!-- Común -->
+    <string name="back">Volver</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Eliminar</string>
+    <string name="remove">Quitar</string>
+    <string name="more">Más opciones</string>
+    <string name="take_photo">Sacar foto</string>
+    <string name="pick_photo">Elegir de la galería</string>
+    <string name="remove_photo">Quitar foto</string>
+    <string name="photo_error">No se pudo cargar la foto</string>
+
+    <!-- Medios de pago -->
+    <string name="pay_cash">Efectivo</string>
+    <string name="pay_transfer">MP</string>
+    <string name="pay_transfer_long">Transferencia</string>
+
+    <!-- Venta -->
+    <string name="cash_closed_title">La caja está cerrada</string>
+    <string name="cash_closed_body">Abrila para empezar a registrar las ventas del día.</string>
+    <string name="open_cash">Abrir caja</string>
+    <string name="close_cash">Cerrar caja</string>
+    <string name="close_cash_confirm_title">¿Cerrar la caja?</string>
+    <string name="close_cash_confirm_body">Se muestra el resumen del día. Si hace falta, la caja de hoy se puede volver a abrir.</string>
+    <string name="cash_open_since">Caja abierta · %1$s</string>
+    <string name="stale_session">Esta caja es del %1$s y sigue abierta.</string>
+    <string name="day_sales">Ventas del día</string>
+    <string name="catalog">Productos</string>
+    <string name="cash_history">Historial de cajas</string>
+    <string name="export_backup">Exportar respaldo</string>
+    <string name="backup_done">Respaldo guardado</string>
+    <string name="backup_failed">No se pudo guardar el respaldo</string>
+    <string name="amount_from_products">Calculado con los productos</string>
+    <string name="products_total">Productos: %1$s</string>
+    <string name="difference">Diferencia: %1$s</string>
+    <string name="clear_amount">C</string>
+    <string name="backspace">Borrar</string>
+    <string name="clear_sale">Limpiar venta</string>
+    <string name="sale_items_title">En esta venta</string>
+    <string name="sale_items_empty">Tocá un producto para sumarlo (opcional)</string>
+    <string name="sale_saved">Venta guardada · %1$s · %2$s</string>
+    <string name="undo">Deshacer</string>
+    <string name="sale_undone">Venta eliminada</string>
+    <string name="no_categories">Todavía no hay productos cargados. Se pueden vender igual, solo con el monto.</string>
+    <string name="go_to_catalog">Cargar productos</string>
+    <string name="category_empty">Esta categoría no tiene productos.</string>
+    <string name="no_price">Sin precio</string>
+    <string name="per_kg">%1$s / kg</string>
+
+    <!-- Gramos -->
+    <string name="grams_title">%1$s · %2$s el kilo</string>
+    <string name="grams_label">Gramos</string>
+    <string name="grams_eighth">Octavo</string>
+    <string name="grams_quarter">Cuarto</string>
+    <string name="grams_half">Medio</string>
+    <string name="grams_kilo">Kilo</string>
+    <string name="grams_total">Total: %1$s</string>
+    <string name="add">Agregar</string>
+
+    <!-- Ventas del día -->
+    <string name="filter_all">Todas</string>
+    <string name="filter_transfers">Transferencias</string>
+    <string name="filter_unchecked">Sin controlar</string>
+    <string name="sales_empty">No hay ventas.</string>
+    <string name="annulled">Anulada</string>
+    <string name="edited">Corregida</string>
+    <string name="without_detail">Sin detalle</string>
+    <string name="transfers_checked">Controladas: %1$d de %2$d</string>
+    <string name="edit_sale">Corregir venta</string>
+    <string name="amount">Monto</string>
+    <string name="annul_sale">Anular venta</string>
+    <string name="restore_sale">Restaurar venta</string>
+    <string name="invalid_amount">Monto inválido</string>
+
+    <!-- Resumen de caja -->
+    <string name="summary_title">Resumen de caja</string>
+    <string name="total_day">Total del día</string>
+    <string name="total_cash">Efectivo</string>
+    <string name="total_transfer">Transferencias</string>
+    <string name="sales_count">Ventas</string>
+    <string name="average_ticket">Ticket promedio</string>
+    <string name="morning">Turno mañana</string>
+    <string name="afternoon">Turno tarde</string>
+    <string name="vs_previous">Contra la caja anterior</string>
+    <string name="vs_last_week">Contra el mismo día de la semana pasada</string>
+    <string name="no_comparison">Sin datos para comparar</string>
+    <string name="comparison_detail">%1$s · %2$s</string>
+    <string name="annulled_count">Anuladas: %1$d</string>
+    <string name="still_open">Abierta</string>
+    <string name="see_sales">Ver ventas</string>
+    <string name="history_empty">Todavía no hay cajas.</string>
+    <plurals name="history_row_detail">
+        <item quantity="one">%1$d venta</item>
+        <item quantity="other">%1$d ventas</item>
+    </plurals>
+
+    <!-- Productos -->
+    <string name="categories">Categorías</string>
+    <string name="new_category">Nueva categoría</string>
+    <string name="edit_category">Editar categoría</string>
+    <string name="category_name">Nombre de la categoría</string>
+    <string name="delete_category_title">¿Eliminar la categoría?</string>
+    <string name="delete_category_body">Se ocultan la categoría y todos sus productos. Las ventas anteriores y el historial de precios se conservan.</string>
+    <string name="new_product">Nuevo producto</string>
+    <string name="edit_product">Editar producto</string>
+    <string name="product_name">Nombre</string>
+    <string name="category">Categoría</string>
+    <string name="sold_by">Se vende</string>
+    <string name="by_unit">Por unidad</string>
+    <string name="by_grams">Por gramos</string>
+    <string name="price_unit">Precio por unidad</string>
+    <string name="price_kg">Precio por kilo</string>
+    <string name="price_history">Historial de precios</string>
+    <string name="price_history_empty">Se registra cada vez que cambia el precio.</string>
+    <string name="delete_product_title">¿Eliminar el producto?</string>
+    <string name="delete_product_body">Deja de aparecer para vender. Las ventas anteriores y el historial de precios se conservan.</string>
+    <string name="name_required">Poné un nombre</string>
+    <string name="price_required">Poné un precio mayor a cero</string>
+    <string name="select_category">Elegí una categoría a la izquierda o creá una nueva.</string>
+</resources>
