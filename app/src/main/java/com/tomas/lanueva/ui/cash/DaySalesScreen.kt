@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,13 +54,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tomas.lanueva.R
-import com.tomas.lanueva.data.catalog.UnitType
 import com.tomas.lanueva.data.sales.CashStats
 import com.tomas.lanueva.data.sales.PaymentMethod
 import com.tomas.lanueva.data.sales.SaleWithItems
 import com.tomas.lanueva.ui.theme.PayColors
-import com.tomas.lanueva.util.formatGrams
 import com.tomas.lanueva.util.formatPesos
+import com.tomas.lanueva.util.formatQuantity
 import com.tomas.lanueva.util.formatTime
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,7 +126,12 @@ fun DaySalesScreen(
 @Composable
 private fun TotalsBar(stats: CashStats) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+        // Si no entran todos en un renglón, siguen en el de abajo.
+        FlowRow(
+            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Total(stringResource(R.string.total_day), formatPesos(stats.total))
             Total(stringResource(R.string.total_cash), formatPesos(stats.cash), PayColors.cash)
             Total(stringResource(R.string.total_transfer), formatPesos(stats.transfer), PayColors.transfer)
@@ -153,23 +160,24 @@ private fun SaleRow(sale: SaleWithItems, onClick: () -> Unit, onToggleChecked: (
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
     ) {
         Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(formatTime(s.createdAt), style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(64.dp))
-            MethodBadge(s.paymentMethod)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(formatTime(s.createdAt), style = MaterialTheme.typography.titleMedium)
+                    MethodBadge(s.paymentMethod)
+                    val tags = listOfNotNull(
+                        if (annulled) stringResource(R.string.annulled) else null,
+                        if (s.editedAt != null) stringResource(R.string.edited) else null,
+                    )
+                    if (tags.isNotEmpty()) {
+                        Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                    }
+                }
                 Text(
                     itemsSummary(sale),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                val tags = listOfNotNull(
-                    if (annulled) stringResource(R.string.annulled) else null,
-                    if (s.editedAt != null) stringResource(R.string.edited) else null,
-                )
-                if (tags.isNotEmpty()) {
-                    Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
-                }
             }
             Text(
                 formatPesos(s.amount),
@@ -178,7 +186,7 @@ private fun SaleRow(sale: SaleWithItems, onClick: () -> Unit, onToggleChecked: (
                 textDecoration = if (annulled) TextDecoration.LineThrough else null,
             )
             // Tilde del control de transferencias: solo en las MP, opcional.
-            Box(Modifier.width(64.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.width(56.dp), contentAlignment = Alignment.Center) {
                 if (isTransfer && !annulled) {
                     Checkbox(checked = s.transferChecked, onCheckedChange = { onToggleChecked() })
                 }
@@ -202,8 +210,7 @@ private fun MethodBadge(method: PaymentMethod) {
 private fun itemsSummary(sale: SaleWithItems): String {
     if (sale.items.isEmpty()) return stringResource(R.string.without_detail)
     return sale.items.joinToString(", ") {
-        val qty = if (it.unitType == UnitType.GRAM) formatGrams(it.quantity) else "${it.quantity}"
-        "${it.productName} $qty"
+        listOfNotNull(formatQuantity(it.unitType, it.quantity), it.productName, it.typeName?.let { type -> "($type)" }).joinToString(" ")
     }
 }
 
@@ -221,7 +228,7 @@ private fun EditSaleDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.edit_sale) + " · " + formatTime(sale.sale.createdAt)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(itemsSummary(sale))
                 OutlinedTextField(
                     value = amount,

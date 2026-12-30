@@ -3,6 +3,7 @@ package com.tomas.lanueva.ui.cash
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,7 +43,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tomas.lanueva.R
 import com.tomas.lanueva.data.sales.CashSummary
 import com.tomas.lanueva.data.sales.percentChange
+import com.tomas.lanueva.ui.WIDE_WINDOW
+import com.tomas.lanueva.ui.components.FitText
 import com.tomas.lanueva.ui.theme.PayColors
+import com.tomas.lanueva.ui.windowWidth
 import com.tomas.lanueva.util.formatDateLong
 import com.tomas.lanueva.util.formatDateShort
 import com.tomas.lanueva.util.formatPercent
@@ -64,10 +69,7 @@ fun CashSummaryScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        stringResource(R.string.summary_title) +
-                            (summary?.let { " · " + formatDateLong(it.session.date) } ?: ""),
-                    )
+                    FitText(summary?.let { formatDateLong(it.session.date) } ?: stringResource(R.string.summary_title))
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back)) }
@@ -80,7 +82,7 @@ fun CashSummaryScreen(
     ) { padding ->
         val current = summary ?: return@Scaffold
         Box(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            SummaryContent(current, Modifier.widthIn(max = 960.dp).padding(24.dp))
+            SummaryContent(current, Modifier.widthIn(max = 960.dp).padding(16.dp))
         }
     }
 }
@@ -116,7 +118,11 @@ private fun SummaryContent(summary: CashSummary, modifier: Modifier) {
                 Modifier.weight(1f),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        FlowRow(
+            maxItemsInEachRow = if (windowWidth() >= WIDE_WINDOW) 4 else 2,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             StatCard(
                 stringResource(R.string.sales_count),
                 stats.salesCount.toString(),
@@ -140,10 +146,16 @@ private fun StatCard(
     detail: String? = null,
 ) {
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
-            Text(value, fontSize = if (big) 56.sp else 30.sp, fontWeight = FontWeight.Bold, color = accent)
+            Text(
+                value,
+                autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = if (big) 52.sp else 28.sp),
+                maxLines = 1,
+                fontWeight = FontWeight.Bold,
+                color = accent,
+            )
             if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium)
         }
     }

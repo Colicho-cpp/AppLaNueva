@@ -17,7 +17,7 @@ import javax.inject.Singleton
 import kotlin.math.min
 
 /**
- * Fotos de productos y categorías. Se guardan recortadas en cuadrado y achicadas en
+ * Fotos de productos y tipos. Se guardan recortadas en cuadrado y achicadas en
  * filesDir/photos; en la base solo va el nombre del archivo.
  */
 @Singleton

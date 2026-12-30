@@ -3,6 +3,7 @@ package com.tomas.lanueva.di
 import android.content.Context
 import androidx.room.Room
 import com.tomas.lanueva.data.AppDatabase
+import com.tomas.lanueva.data.MIGRATION_1_2
 import com.tomas.lanueva.data.catalog.CatalogDao
 import com.tomas.lanueva.data.catalog.CatalogRepository
 import com.tomas.lanueva.data.catalog.RoomCatalogRepository
@@ -26,7 +27,9 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME).build()
+        Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideCatalogDao(database: AppDatabase): CatalogDao = database.catalogDao()

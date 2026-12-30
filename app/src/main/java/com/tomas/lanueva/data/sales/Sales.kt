@@ -7,6 +7,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 import com.tomas.lanueva.data.catalog.Product
+import com.tomas.lanueva.data.catalog.ProductType
 import com.tomas.lanueva.data.catalog.UnitType
 import java.time.Instant
 import java.time.LocalDate
@@ -58,7 +59,7 @@ data class Sale(
 )
 
 /**
- * Una línea de la venta. Copia el nombre y el precio del momento: si después cambian, la venta
+ * Una línea de la venta. Copia los nombres y el precio del momento: si después cambian, la venta
  * vieja no se modifica.
  */
 @Entity(
@@ -76,14 +77,23 @@ data class Sale(
             childColumns = ["productId"],
             onDelete = ForeignKey.SET_NULL,
         ),
+        ForeignKey(
+            entity = ProductType::class,
+            parentColumns = ["id"],
+            childColumns = ["typeId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
     ],
-    indices = [Index("saleId"), Index("productId")],
+    indices = [Index("saleId"), Index("productId"), Index("typeId")],
 )
 data class SaleItem(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val saleId: Long,
     val productId: Long?,
     val productName: String,
+    /** Tipo vendido (ej. Tortas negras), o null si no se eligió. */
+    val typeId: Long?,
+    val typeName: String?,
     val unitType: UnitType,
     /** Unidades para UNIT, gramos para GRAM. */
     val quantity: Long,

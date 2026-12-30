@@ -1,5 +1,7 @@
 package com.tomas.lanueva.ui.sale
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,28 +10,28 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,79 +50,89 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tomas.lanueva.R
-import com.tomas.lanueva.data.catalog.Category
+import com.tomas.lanueva.data.catalog.ProductType
 import com.tomas.lanueva.data.catalog.ProductWithPrice
 import com.tomas.lanueva.data.catalog.UnitType
 import com.tomas.lanueva.data.sales.DraftItem
 import com.tomas.lanueva.data.sales.SaleDraft
 import com.tomas.lanueva.data.sales.lineTotal
 import com.tomas.lanueva.ui.catalog.priceLabel
+import com.tomas.lanueva.ui.components.FitText
 import com.tomas.lanueva.ui.components.ProductPhoto
 import com.tomas.lanueva.ui.theme.PayColors
 import com.tomas.lanueva.util.formatGrams
 import com.tomas.lanueva.util.formatPesos
+import com.tomas.lanueva.util.formatQuantity
 
 /** Monto grande, de dónde sale, y la diferencia con los productos si se escribió a mano. */
 @Composable
-fun AmountDisplay(draft: SaleDraft, onBackspace: () -> Unit, modifier: Modifier = Modifier) {
+fun AmountDisplay(draft: SaleDraft, modifier: Modifier = Modifier, compact: Boolean = false) {
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    formatPesos(draft.amount),
-                    fontSize = 52.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    color = if (draft.amount == 0L) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.onSurface,
-                )
-                val detail = when {
-                    draft.difference != null -> stringResource(R.string.products_total, formatPesos(draft.itemsTotal)) +
-                        " · " + stringResource(R.string.difference, formatPesos(draft.difference!!))
-                    draft.items.isNotEmpty() && !draft.amountTyped -> stringResource(R.string.amount_from_products)
-                    else -> " "
-                }
-                Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            FitText(
+                formatPesos(draft.amount),
+                maxSize = if (compact) 26.sp else 42.sp,
+                minSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (draft.amount == 0L) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            )
+            val difference = draft.difference
+            val detail = when {
+                difference != null -> stringResource(R.string.products_total, formatPesos(draft.itemsTotal)) +
+                    " · " + stringResource(R.string.difference, formatPesos(difference))
+                draft.items.isNotEmpty() -> stringResource(R.string.amount_from_products)
+                else -> " " // Reserva el renglón: si no, el teclado se movería al tocarlo.
             }
-            FilledTonalIconButton(onClick = onBackspace, modifier = Modifier.size(64.dp)) {
-                Icon(painterResource(R.drawable.ic_backspace), stringResource(R.string.backspace), Modifier.size(28.dp))
-            }
+            FitText(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 private val KEY_ROWS = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("0", "00", "000"))
 
-/** Teclado numérico con 00 y 000 (los precios van en miles) y C para volver al monto de los productos. */
+/** Teclado numérico con 00 y 000 (los precios van en miles), borrar y C para volver al monto de los productos. */
 @Composable
-fun Keypad(onDigits: (String) -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(3f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun Keypad(onDigits: (String) -> Unit, onBackspace: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier, gap: Dp = 8.dp) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap)) {
+        Column(Modifier.weight(3f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
             KEY_ROWS.forEach { row ->
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     row.forEach { key ->
                         FilledTonalButton(
                             onClick = { onDigits(key) },
                             shape = RoundedCornerShape(14.dp),
                             contentPadding = PaddingValues(0.dp),
                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                        ) { Text(key, fontSize = 28.sp, fontWeight = FontWeight.SemiBold) }
+                        ) { FitText(key, maxSize = 26.sp, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }
         }
-        FilledTonalButton(
-            onClick = onClear,
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-        ) { Text(stringResource(R.string.clear_amount), fontSize = 28.sp, fontWeight = FontWeight.SemiBold) }
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            val colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+            FilledTonalButton(
+                onClick = onBackspace,
+                shape = RoundedCornerShape(14.dp),
+                colors = colors,
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { Icon(painterResource(R.drawable.ic_backspace), stringResource(R.string.backspace), Modifier.size(28.dp)) }
+            FilledTonalButton(
+                onClick = onClear,
+                shape = RoundedCornerShape(14.dp),
+                colors = colors,
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { FitText(stringResource(R.string.clear_amount), maxSize = 26.sp, fontWeight = FontWeight.SemiBold) }
+        }
     }
 }
 
@@ -128,8 +140,8 @@ fun Keypad(onDigits: (String) -> Unit, onClear: () -> Unit, modifier: Modifier =
 @Composable
 fun PayButtons(enabled: Boolean, onCash: () -> Unit, onTransfer: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PayButton(stringResource(R.string.pay_cash), PayColors.cash, PayColors.onCash, enabled, onCash, Modifier.weight(1f))
-        PayButton(stringResource(R.string.pay_transfer), PayColors.transfer, PayColors.onTransfer, enabled, onTransfer, Modifier.weight(1f))
+        PayButton(stringResource(R.string.pay_cash), PayColors.cash, PayColors.onCash, enabled, onCash, Modifier.weight(1f).fillMaxHeight())
+        PayButton(stringResource(R.string.pay_transfer), PayColors.transfer, PayColors.onTransfer, enabled, onTransfer, Modifier.weight(1f).fillMaxHeight())
     }
 }
 
@@ -145,74 +157,54 @@ private fun PayButton(label: String, color: Color, onColor: Color, enabled: Bool
             disabledContainerColor = color.copy(alpha = 0.3f),
             disabledContentColor = onColor.copy(alpha = 0.8f),
         ),
-        modifier = modifier.height(96.dp),
-    ) { Text(label, fontSize = 30.sp, fontWeight = FontWeight.Bold) }
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 8.dp),
+    ) { FitText(label, maxSize = 28.sp, fontWeight = FontWeight.Bold) }
 }
 
-/** Fila de categorías con foto, para cambiar rápido entre "carpetas". */
+/** Los productos que se cobran, siempre a la vista. Cada toque suma uno o pide los gramos. */
 @Composable
-fun CategoryRow(categories: List<Category>, selectedId: Long?, onSelect: (Long) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
-        items(categories, key = { it.id }) { category ->
-            val selected = category.id == selectedId
-            Surface(
-                onClick = { onSelect(category.id) },
-                shape = RoundedCornerShape(50),
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            ) {
-                Row(Modifier.padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ProductPhoto(category.photo, category.name, Modifier.size(40.dp), CircleShape, 16.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(category.name, style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun ProductGrid(
+fun ProductButtons(
     products: List<ProductWithPrice>,
+    selectedId: Long?,
     draft: SaleDraft,
     onTap: (ProductWithPrice) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(128.dp),
-        contentPadding = PaddingValues(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        columns = GridCells.Adaptive(170.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier,
     ) {
         items(products, key = { it.product.id }) { item ->
-            val quantity = draft.quantityOf(item.product.id)
-            val enabled = item.currentPrice != null
+            val product = item.product
+            val selected = product.id == selectedId
+            val quantity = draft.quantityOfProduct(product.id)
             Surface(
                 onClick = { onTap(item) },
-                enabled = enabled,
+                enabled = item.currentPrice != null,
                 shape = MaterialTheme.shapes.medium,
-                color = if (quantity > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
             ) {
-                Column {
-                    Box {
-                        ProductPhoto(item.product.photo, item.product.name, Modifier.fillMaxWidth().aspectRatio(1.25f), RoundedCornerShape(12.dp))
+                Row(Modifier.heightIn(min = 68.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ProductPhoto(product.photo, product.name, Modifier.size(40.dp), CircleShape, 14.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        FitText(product.name, style = MaterialTheme.typography.titleMedium)
+                        // Con algo cargado, la cantidad ocupa el lugar del precio: así el nombre no se achica.
                         if (quantity > 0) {
-                            Badge(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
-                            ) {
-                                Text(
-                                    if (item.product.unitType == UnitType.GRAM) formatGrams(quantity) else "$quantity",
-                                    fontSize = 15.sp,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                )
-                            }
+                            FitText(
+                                "× " + formatQuantity(product.unitType, quantity),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            FitText(priceLabel(item), style = MaterialTheme.typography.bodySmall)
                         }
-                    }
-                    Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-                        Text(item.product.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(priceLabel(item), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -220,43 +212,114 @@ fun ProductGrid(
     }
 }
 
-/** Productos de la venta en curso, con + / − para corregir rápido. */
+/** Tipos del producto elegido (opcional): dicen cuál se vendió, no cambian el precio. */
+@Composable
+fun TypeGrid(
+    types: List<ProductType>,
+    unitType: UnitType,
+    draft: SaleDraft,
+    onTap: (ProductType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(120.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier,
+    ) {
+        items(types, key = { it.id }) { type ->
+            val quantity = draft.quantityOfType(type.id)
+            Surface(
+                onClick = { onTap(type) },
+                shape = MaterialTheme.shapes.medium,
+                color = if (quantity > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                Column {
+                    Box {
+                        ProductPhoto(type.photo, type.name, Modifier.fillMaxWidth().aspectRatio(1.8f))
+                        if (quantity > 0) {
+                            Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { QuantityBadge(unitType, quantity) }
+                        }
+                    }
+                    FitText(
+                        type.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuantityBadge(unitType: UnitType, quantity: Long) {
+    Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+        Text(formatQuantity(unitType, quantity), fontSize = 15.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+    }
+}
+
+/** Líneas de la venta en curso. Tocar la cantidad la edita; la × del tipo lo saca para elegir otro. */
 @Composable
 fun DraftItems(
     items: List<DraftItem>,
-    onEdit: (DraftItem) -> Unit,
-    onDecrement: (Long) -> Unit,
-    onRemove: (Long) -> Unit,
+    onQuantity: (DraftItem) -> Unit,
+    onIncrement: (DraftItem) -> Unit,
+    onDecrement: (DraftItem) -> Unit,
+    onClearType: (DraftItem) -> Unit,
+    onRemove: (DraftItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (items.isEmpty()) {
-        Box(modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.sale_items_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        return
-    }
-    LazyColumn(modifier, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
-        items(items, key = { it.productId }) { item ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                ProductPhoto(item.photo, item.name, Modifier.size(36.dp), CircleShape, 14.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(item.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (item.unitType == UnitType.UNIT) {
-                    IconButton(onClick = { onDecrement(item.productId) }) {
-                        Icon(painterResource(R.drawable.ic_remove), null)
+    LazyColumn(modifier, contentPadding = PaddingValues(start = 16.dp, end = 4.dp, bottom = 4.dp)) {
+        items(items, key = { "${it.productId}-${it.typeId}" }) { item ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    val type = item.typeName
+                    Text(
+                        item.name,
+                        style = if (type == null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (type != null) {
+                        Row(
+                            Modifier.clickable { onClearType(item) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                type,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                painterResource(R.drawable.ic_close),
+                                stringResource(R.string.change_type),
+                                Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
-                TextButton(onClick = { onEdit(item) }) {
-                    Text(
-                        if (item.unitType == UnitType.GRAM) formatGrams(item.quantity) else "× ${item.quantity}",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+                if (item.unitType == UnitType.UNIT) {
+                    IconButton(onClick = { onDecrement(item) }) {
+                        Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.subtract_one))
+                    }
+                }
+                TextButton(onClick = { onQuantity(item) }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Text(formatQuantity(item.unitType, item.quantity), style = MaterialTheme.typography.titleMedium)
                 }
                 if (item.unitType == UnitType.UNIT) {
-                    IconButton(onClick = { onEdit(item) }) { Icon(painterResource(R.drawable.ic_add), null) }
+                    IconButton(onClick = { onIncrement(item) }) {
+                        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.add_one))
+                    }
                 }
-                Text(formatPesos(item.total), Modifier.width(96.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.titleSmall)
-                IconButton(onClick = { onRemove(item.productId) }) {
+                Text(formatPesos(item.total), Modifier.widthIn(min = 76.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.titleSmall)
+                IconButton(onClick = { onRemove(item) }) {
                     Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove))
                 }
             }
@@ -265,65 +328,69 @@ fun DraftItems(
 }
 
 private val QUICK_GRAMS = listOf(125L to R.string.grams_eighth, 250L to R.string.grams_quarter, 500L to R.string.grams_half, 1000L to R.string.grams_kilo)
+private val QUICK_UNITS = listOf(3L, 6L, 12L, 24L)
 
-/** Cantidad en gramos: botones de octavo, cuarto, medio y kilo, o cualquier otra cantidad. */
+/** Cantidad de una línea: botones con las más comunes, o cualquier otra escrita. */
 @Composable
-fun GramsDialog(item: DraftItem, onConfirm: (Long) -> Unit, onDismiss: () -> Unit) {
-    var text by rememberSaveable(item.productId) { mutableStateOf(if (item.quantity > 0) item.quantity.toString() else "") }
-    val grams = text.toLongOrNull() ?: 0
+fun QuantityDialog(item: DraftItem, onConfirm: (Long) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable(item.productId, item.typeId) { mutableStateOf(if (item.quantity > 0) item.quantity.toString() else "") }
+    val quantity = text.toLongOrNull() ?: 0
+    val byGrams = item.unitType == UnitType.GRAM
+    val name = listOfNotNull(item.name, item.typeName).joinToString(" · ")
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.grams_title, item.name, formatPesos(item.unitPrice))) },
+        title = { Text(name) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // Con scroll: si el teclado achica el diálogo, el campo sigue a la vista.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(if (byGrams) R.string.per_kg else R.string.per_unit, formatPesos(item.unitPrice)) + "  ·  " +
+                        stringResource(R.string.line_total, formatPesos(lineTotal(item.unitType, quantity, item.unitPrice))),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QUICK_GRAMS.forEach { (value, label) ->
-                        FilledTonalButton(
-                            onClick = { onConfirm(value) },
-                            shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(stringResource(label), fontWeight = FontWeight.SemiBold)
-                                Text(formatGrams(value), style = MaterialTheme.typography.bodySmall)
-                            }
+                    if (byGrams) {
+                        QUICK_GRAMS.forEach { (value, label) ->
+                            QuickButton(stringResource(label), formatGrams(value), Modifier.weight(1f)) { onConfirm(value) }
                         }
+                    } else {
+                        QUICK_UNITS.forEach { value -> QuickButton("$value", null, Modifier.weight(1f)) { onConfirm(value) } }
                     }
                 }
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it.filter(Char::isDigit).take(6) },
-                    label = { Text(stringResource(R.string.grams_label)) },
-                    suffix = { Text("g") },
+                    onValueChange = { text = it.filter(Char::isDigit).take(if (byGrams) 6 else 4) },
+                    label = { Text(stringResource(if (byGrams) R.string.grams_label else R.string.units_label)) },
+                    suffix = if (byGrams) { { Text("g") } } else null,
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (quantity > 0) onConfirm(quantity) }),
                     modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    stringResource(R.string.grams_total, formatPesos(lineTotal(UnitType.GRAM, grams, item.unitPrice))),
-                    style = MaterialTheme.typography.titleMedium,
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(grams) }, enabled = grams > 0) { Text(stringResource(R.string.add)) }
+            TextButton(onClick = { onConfirm(quantity) }, enabled = quantity > 0) { Text(stringResource(R.string.accept)) }
         },
-        dismissButton = {
-            Row {
-                if (item.quantity > 0) TextButton(onClick = { onConfirm(0) }) { Text(stringResource(R.string.remove)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-            }
-        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+private fun QuickButton(label: String, detail: String?, modifier: Modifier, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 10.dp),
+        modifier = modifier,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            FitText(label, fontWeight = FontWeight.SemiBold)
+            if (detail != null) FitText(detail, style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }
 
 @Composable
-fun FullScreenMessage(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { content() }
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    FitText(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }

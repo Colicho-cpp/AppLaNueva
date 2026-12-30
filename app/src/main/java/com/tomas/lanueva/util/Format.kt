@@ -1,5 +1,6 @@
 package com.tomas.lanueva.util
 
+import com.tomas.lanueva.data.catalog.UnitType
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.Instant
@@ -25,6 +26,10 @@ fun formatPesos(amount: Long): String = (if (amount < 0) "- $ " else "$ ") + PES
 /** Gramos como se dicen en el mostrador: 250 g, 1 kg, 1,25 kg. */
 fun formatGrams(grams: Long): String =
     if (grams < 1000) "$grams g" else KILOS.format(grams / 1000.0) + " kg"
+
+/** Cantidad según cómo se vende: "3" o "250 g". */
+fun formatQuantity(unitType: UnitType, quantity: Long): String =
+    if (unitType == UnitType.GRAM) formatGrams(quantity) else "$quantity"
 
 /** +12,5 % / -3 % */
 fun formatPercent(value: Double): String {

@@ -85,6 +85,8 @@ class RoomSalesRepository @Inject constructor(
                 saleId = 0,
                 productId = it.productId,
                 productName = it.name,
+                typeId = it.typeId,
+                typeName = it.typeName,
                 unitType = it.unitType,
                 quantity = it.quantity,
                 unitPrice = it.unitPrice,

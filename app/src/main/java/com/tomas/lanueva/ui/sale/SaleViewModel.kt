@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tomas.lanueva.data.backup.BackupExporter
 import com.tomas.lanueva.data.catalog.CatalogRepository
-import com.tomas.lanueva.data.catalog.Category
+import com.tomas.lanueva.data.catalog.ProductType
 import com.tomas.lanueva.data.catalog.ProductWithPrice
 import com.tomas.lanueva.data.catalog.UnitType
 import com.tomas.lanueva.data.sales.CashSession
@@ -38,12 +38,13 @@ data class SaleUiState(
     val session: CashSession? = null,
     /** La caja abierta es de otro día (se olvidaron de cerrarla). */
     val sessionIsStale: Boolean = false,
-    val categories: List<Category> = emptyList(),
-    val selectedCategoryId: Long? = null,
     val products: List<ProductWithPrice> = emptyList(),
+    /** Último producto tocado: se muestran sus tipos. */
+    val selected: ProductWithPrice? = null,
+    val types: List<ProductType> = emptyList(),
     val draft: SaleDraft = SaleDraft(),
-    /** Producto por gramos esperando que se elija la cantidad. */
-    val gramsFor: DraftItem? = null,
+    /** Línea para la que se está eligiendo la cantidad en el diálogo. */
+    val quantityFor: DraftItem? = null,
     val confirmClose: Boolean = false,
 )
 
@@ -63,8 +64,8 @@ class SaleViewModel @Inject constructor(
     private val clock: Clock,
 ) : ViewModel() {
     private val draft = MutableStateFlow(SaleDraft())
-    private val selectedCategory = MutableStateFlow<Long?>(null)
-    private val gramsFor = MutableStateFlow<DraftItem?>(null)
+    private val selectedProduct = MutableStateFlow<Long?>(null)
+    private val quantityFor = MutableStateFlow<DraftItem?>(null)
     private val confirmClose = MutableStateFlow(false)
     private val events = Channel<SaleEvent>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
@@ -76,27 +77,24 @@ class SaleViewModel @Inject constructor(
     private var lastSaved: Pair<Long, SaleDraft>? = null
 
     private val session = sales.observeOpenSession().map { Loaded(it) }
-    private val categories = catalog.observeCategories()
-    private val effectiveCategory = combine(categories, selectedCategory) { list, id ->
-        list.find { it.id == id }?.id ?: list.firstOrNull()?.id
-    }
-    private val products = effectiveCategory.flatMapLatest { id ->
-        if (id == null) flowOf(emptyList()) else catalog.observeProducts(id)
+    private val products = catalog.observeProducts()
+    private val types = selectedProduct.flatMapLatest { id ->
+        if (id == null) flowOf(emptyList()) else catalog.observeTypes(id)
     }
 
-    private val ui = combine(draft, gramsFor, confirmClose) { d, g, c -> Triple(d, g, c) }
+    private val ui = combine(draft, quantityFor, confirmClose) { d, q, c -> Triple(d, q, c) }
 
     val uiState: StateFlow<SaleUiState> =
-        combine(session, categories, effectiveCategory, products, ui) { s, cats, sel, prods, (d, g, c) ->
+        combine(session, products, selectedProduct, types, ui) { s, prods, selectedId, types, (d, q, c) ->
             SaleUiState(
                 loading = false,
                 session = s.session,
                 sessionIsStale = s.session != null && s.session.date != LocalDate.now(clock),
-                categories = cats,
-                selectedCategoryId = sel,
                 products = prods,
+                selected = prods.find { it.product.id == selectedId },
+                types = types.filter { it.productId == selectedId },
                 draft = d,
-                gramsFor = g,
+                quantityFor = q,
                 confirmClose = c,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SaleUiState())
@@ -113,50 +111,72 @@ class SaleViewModel @Inject constructor(
         confirmClose.value = false
         viewModelScope.launch {
             sales.closeCash(id)
-            draft.value = SaleDraft()
+            resetSale()
             events.send(SaleEvent.CashClosed(id))
         }
     }
 
-    fun selectCategory(id: Long) = selectedCategory.update { id }
-
     fun digits(value: String) = draft.update { it.appendDigits(value) }
     fun backspace() = draft.update { it.backspace() }
     fun clearAmount() = draft.update { it.clearTyped() }
-    fun clearSale() = draft.update { SaleDraft() }
+    fun clearSale() = resetSale()
 
+    private fun resetSale() {
+        draft.value = SaleDraft()
+        selectedProduct.value = null
+    }
+
+    /** Suma uno (o pide los gramos) sin tipo elegido, y muestra los tipos por si se quiere aclarar. */
     fun tapProduct(item: ProductWithPrice) {
-        val price = item.currentPrice ?: return
-        val draftItem = DraftItem(
-            productId = item.product.id,
-            name = item.product.name,
-            unitType = item.product.unitType,
-            photo = item.product.photo,
-            quantity = draft.value.quantityOf(item.product.id),
-            unitPrice = price,
-        )
-        when (item.product.unitType) {
-            UnitType.UNIT -> draft.update { it.addUnit(draftItem) }
-            UnitType.GRAM -> gramsFor.value = draftItem
+        val line = item.toLine() ?: return
+        selectedProduct.value = item.product.id
+        addOrAsk(line)
+    }
+
+    /**
+     * Si hay cantidad sin tipo ("3 facturas"), toda pasa a ser de este tipo. Si no, suma de este
+     * tipo directamente; así también se arman ventas mezcladas.
+     */
+    fun tapType(type: ProductType) {
+        val item = uiState.value.selected ?: return
+        val untyped = draft.value.untypedLine(item.product.id)
+        if (untyped != null) {
+            draft.update { it.changeType(untyped, type.id, type.name) }
+        } else {
+            addOrAsk((item.toLine() ?: return).copy(typeId = type.id, typeName = type.name))
         }
     }
 
-    /** Desde la lista de la venta: los de gramos reabren el diálogo, los de unidad suman uno. */
-    fun editItem(item: DraftItem) = when (item.unitType) {
-        UnitType.UNIT -> draft.update { it.setQuantity(item, item.quantity + 1) }
-        UnitType.GRAM -> gramsFor.value = item
+    private fun addOrAsk(line: DraftItem) = when (line.unitType) {
+        UnitType.UNIT -> draft.update { it.add(line, 1) }
+        UnitType.GRAM -> askQuantity(line)
     }
 
-    fun decrement(productId: Long) = draft.update { it.decrement(productId) }
-    fun removeItem(productId: Long) = draft.update { it.remove(productId) }
-
-    fun setGrams(grams: Long) {
-        val item = gramsFor.value ?: return
-        draft.update { it.setQuantity(item, grams) }
-        gramsFor.value = null
+    private fun ProductWithPrice.toLine(): DraftItem? = currentPrice?.let {
+        DraftItem(product.id, product.name, product.unitType, product.photo, quantity = 0, unitPrice = it)
     }
 
-    fun dismissGrams() = gramsFor.update { null }
+    fun increment(line: DraftItem) = draft.update { it.add(line, 1) }
+    fun decrement(line: DraftItem) = draft.update { it.add(line, -1) }
+    fun removeItem(line: DraftItem) = draft.update { it.remove(line) }
+
+    /** Vuelve la línea a "sin tipo" para elegir otro, y muestra los tipos de ese producto. */
+    fun clearType(line: DraftItem) {
+        draft.update { it.changeType(line, null, null) }
+        selectedProduct.value = line.productId
+    }
+
+    fun askQuantity(line: DraftItem) {
+        quantityFor.value = line.copy(quantity = draft.value.quantityOf(line))
+    }
+
+    fun setQuantity(quantity: Long) {
+        val line = quantityFor.value ?: return
+        draft.update { it.setQuantity(line, quantity) }
+        quantityFor.value = null
+    }
+
+    fun dismissQuantity() = quantityFor.update { null }
 
     /** Tocar Efectivo o MP guarda la venta y deja la pantalla limpia para la siguiente. */
     fun pay(method: PaymentMethod) {
@@ -168,7 +188,7 @@ class SaleViewModel @Inject constructor(
                 if (draft.value != current) return@launch
                 val id = sales.saveSale(session.id, current, method)
                 lastSaved = id to current
-                draft.value = SaleDraft()
+                resetSale()
                 events.send(SaleEvent.Saved(id, current.amount, method))
             }
         }

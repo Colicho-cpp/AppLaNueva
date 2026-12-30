@@ -1,6 +1,5 @@
 package com.tomas.lanueva.data.catalog
 
-import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -11,38 +10,42 @@ import java.time.Instant
 /** Cómo se vende un producto: por unidad (facturas) o por peso (bizcochos). */
 enum class UnitType { UNIT, GRAM }
 
-/** Una "carpeta" de productos, ej. Facturas o Bizcochos. */
-@Entity(tableName = "categories")
-data class Category(
+/**
+ * Lo que se cobra: Facturas, Bizcochos. Tiene el precio y la forma de venta, que valen para todos
+ * sus tipos.
+ */
+@Entity(tableName = "products")
+data class Product(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
+    val unitType: UnitType,
     /** Nombre del archivo en filesDir/photos, o null si no tiene foto. */
     val photo: String? = null,
     val createdAt: Instant,
     /**
-     * Las categorías y productos no se borran: se archivan, así las ventas viejas y el
-     * historial de precios siguen apuntando a algo.
+     * Los productos y tipos no se borran: se archivan, así las ventas viejas y el historial de
+     * precios siguen apuntando a algo.
      */
     val archived: Boolean = false,
 )
 
+/** Variante de un producto (Tortas negras, Membrillo). Sirve para saber qué se vendió; no tiene precio. */
 @Entity(
-    tableName = "products",
+    tableName = "product_types",
     foreignKeys = [
         ForeignKey(
-            entity = Category::class,
+            entity = Product::class,
             parentColumns = ["id"],
-            childColumns = ["categoryId"],
+            childColumns = ["productId"],
             onDelete = ForeignKey.RESTRICT,
         ),
     ],
-    indices = [Index("categoryId")],
+    indices = [Index("productId")],
 )
-data class Product(
+data class ProductType(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val categoryId: Long,
+    val productId: Long,
     val name: String,
-    val unitType: UnitType,
     val photo: String? = null,
     val createdAt: Instant,
     val archived: Boolean = false,
@@ -71,8 +74,9 @@ data class ProductPrice(
     val validFrom: Instant,
 )
 
-/** Producto con su precio vigente (null si nunca se le cargó uno). */
+/** Producto con su precio vigente (null si nunca se le cargó uno) y cuántos tipos tiene. */
 data class ProductWithPrice(
     @Embedded val product: Product,
-    @ColumnInfo(name = "currentPrice") val currentPrice: Long?,
+    val currentPrice: Long?,
+    val typeCount: Int,
 )

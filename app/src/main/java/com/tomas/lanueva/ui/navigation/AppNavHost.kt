@@ -41,15 +41,15 @@ fun AppNavHost() {
         composable<CatalogRoute> {
             CatalogScreen(
                 onBack = back,
-                onAddProduct = { nav.navigate(AddProductRoute(it)) },
+                onAddProduct = { nav.navigate(AddProductRoute) },
                 onEditProduct = { nav.navigate(EditProductRoute(it)) },
             )
         }
         composable<AddProductRoute> {
-            ProductEditScreen(categoryId = it.toRoute<AddProductRoute>().categoryId, productId = null, onDone = back)
+            ProductEditScreen(productId = null, onDone = back)
         }
         composable<EditProductRoute> {
-            ProductEditScreen(categoryId = null, productId = it.toRoute<EditProductRoute>().productId, onDone = back)
+            ProductEditScreen(productId = it.toRoute<EditProductRoute>().productId, onDone = back)
         }
     }
 }

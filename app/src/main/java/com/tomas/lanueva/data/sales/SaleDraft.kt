@@ -8,6 +8,7 @@ fun lineTotal(unitType: UnitType, quantity: Long, unitPrice: Long): Long = when 
     UnitType.GRAM -> (quantity * unitPrice + 500) / 1000
 }
 
+/** Una línea por producto y tipo; `typeId` null es "sin tipo elegido". */
 data class DraftItem(
     val productId: Long,
     val name: String,
@@ -16,8 +17,12 @@ data class DraftItem(
     /** Unidades o gramos. */
     val quantity: Long,
     val unitPrice: Long,
+    val typeId: Long? = null,
+    val typeName: String? = null,
 ) {
     val total: Long get() = lineTotal(unitType, quantity, unitPrice)
+
+    fun sameLine(other: DraftItem) = productId == other.productId && typeId == other.typeId
 }
 
 /**
@@ -53,29 +58,38 @@ data class SaleDraft(
 
     fun clearTyped(): SaleDraft = copy(typed = null)
 
-    /** Suma una unidad, o agrega la línea si el producto no estaba. */
-    fun addUnit(item: DraftItem): SaleDraft {
-        val existing = items.indexOfFirst { it.productId == item.productId }
-        if (existing < 0) return copy(items = items + item.copy(quantity = 1))
-        return copy(items = items.mapIndexed { i, it -> if (i == existing) it.copy(quantity = it.quantity + 1) else it })
+    /** Fija la cantidad de la línea (la crea si no estaba); 0 o menos la saca. */
+    fun setQuantity(line: DraftItem, quantity: Long): SaleDraft = when {
+        quantity <= 0 -> remove(line)
+        items.none { it.sameLine(line) } -> copy(items = items + line.copy(quantity = quantity))
+        else -> copy(items = items.map { if (it.sameLine(line)) it.copy(quantity = quantity) else it })
     }
 
-    /** Fija la cantidad de una línea (gramos o unidades); 0 o menos la saca. */
-    fun setQuantity(item: DraftItem, quantity: Long): SaleDraft {
-        if (quantity <= 0) return remove(item.productId)
-        val existing = items.indexOfFirst { it.productId == item.productId }
-        if (existing < 0) return copy(items = items + item.copy(quantity = quantity))
-        return copy(items = items.mapIndexed { i, it -> if (i == existing) it.copy(quantity = quantity) else it })
+    /** Suma (o resta) a la línea del mismo producto y tipo. */
+    fun add(line: DraftItem, quantity: Long): SaleDraft = setQuantity(line, quantityOf(line) + quantity)
+
+    fun remove(line: DraftItem): SaleDraft = copy(items = items.filterNot { it.sameLine(line) })
+
+    fun quantityOf(line: DraftItem): Long = items.find { it.sameLine(line) }?.quantity ?: 0
+
+    /** Total de un producto, sumando todos sus tipos. */
+    fun quantityOfProduct(productId: Long): Long = items.filter { it.productId == productId }.sumOf { it.quantity }
+
+    fun quantityOfType(typeId: Long): Long = items.filter { it.typeId == typeId }.sumOf { it.quantity }
+
+    fun untypedLine(productId: Long): DraftItem? = items.find { it.productId == productId && it.typeId == null }
+
+    /**
+     * Le pone (o le saca, con null) el tipo a una línea. Si ya había otra línea con ese tipo se
+     * juntan, así "3 facturas" + "2 tortas negras" termina en una sola línea de 5.
+     */
+    fun changeType(line: DraftItem, typeId: Long?, typeName: String?): SaleDraft {
+        val current = items.find { it.sameLine(line) } ?: return this
+        val target = current.copy(typeId = typeId, typeName = typeName)
+        if (target.sameLine(current)) return this
+        if (items.any { it.sameLine(target) }) return remove(current).add(target, current.quantity)
+        return copy(items = items.map { if (it.sameLine(current)) target else it })
     }
-
-    fun decrement(productId: Long): SaleDraft {
-        val item = items.find { it.productId == productId } ?: return this
-        return setQuantity(item, item.quantity - 1)
-    }
-
-    fun remove(productId: Long): SaleDraft = copy(items = items.filterNot { it.productId == productId })
-
-    fun quantityOf(productId: Long): Long = items.find { it.productId == productId }?.quantity ?: 0
 
     companion object {
         const val MAX_DIGITS = 9

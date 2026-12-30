@@ -7,8 +7,9 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -42,7 +43,7 @@ import com.tomas.lanueva.data.photo.PhotoStore
 val LocalPhotoStore = staticCompositionLocalOf<PhotoStore> { error("Falta PhotoStore") }
 
 /**
- * Foto de un producto o categoría. Sin foto, muestra las iniciales sobre un color que sale del
+ * Foto de un producto o tipo. Sin foto, muestra las iniciales sobre un color que sale del
  * nombre (siempre el mismo para el mismo producto, así igual se reconoce rápido).
  */
 @Composable
@@ -105,13 +106,12 @@ fun PhotoButtons(
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onPicked(uri)
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(onClick = { camera.launch(cameraUri) }) {
             Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.take_photo))
         }
-        Spacer(Modifier.width(8.dp))
         OutlinedButton(onClick = {
             gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }) {
@@ -120,7 +120,6 @@ fun PhotoButtons(
             Text(stringResource(R.string.pick_photo))
         }
         if (hasPhoto) {
-            Spacer(Modifier.width(8.dp))
             OutlinedButton(onClick = onRemove) { Text(stringResource(R.string.remove_photo)) }
         }
     }

@@ -24,7 +24,7 @@ Antes de dar una tarea por terminada: **debe compilar y deben pasar los tests**.
 ```
 app/src/main/java/com/tomas/lanueva/
 ├── data/
-│   ├── catalog/  # Categorías, productos, historial de precios
+│   ├── catalog/  # Productos (con precio), sus tipos, historial de precios
 │   ├── sales/    # Cajas, ventas, líneas; SaleDraft (venta en pantalla) y CashStats (cierre)
 │   ├── photo/    # PhotoStore: importar, guardar y cargar fotos
 │   └── backup/   # Exportar respaldo .zip (base SQLite + fotos)
@@ -32,7 +32,7 @@ app/src/main/java/com/tomas/lanueva/
 ├── ui/
 │   ├── sale/     # Pantalla principal de venta
 │   ├── cash/     # Ventas del día, resumen de caja, historial
-│   ├── catalog/  # Categorías y productos
+│   ├── catalog/  # Productos y sus tipos
 │   ├── components/
 │   ├── navigation/
 │   └── theme/
@@ -59,7 +59,7 @@ app/src/main/java/com/tomas/lanueva/
   (`annulledAt`, no suman y se pueden restaurar).
 - [2026-12-18] Cada línea de venta copia nombre, tipo y precio del momento (`sale_items`).
 - [2026-12-18] Historial de precios en `product_prices`: se agrega una fila solo si el precio cambia.
-- [2026-12-18] Categorías y productos no se borran: se **archivan** (ventas y precios viejos siguen apuntando a algo).
+- [2026-12-18] Productos y tipos no se borran: se **archivan** (ventas y precios viejos siguen apuntando a algo).
 - [2026-12-18] **Una caja por día**. Abrir caja con la de hoy cerrada la reabre. El turno (mañana/tarde) sale de
   la hora de la venta: antes de las 15:00 es mañana. Si queda abierta una caja de otro día se avisa con un cartel.
 - [2026-12-18] Cierre: total, efectivo, transferencias, cantidad, ticket promedio, turnos, y comparación contra
@@ -70,6 +70,16 @@ app/src/main/java/com/tomas/lanueva/
 - [2026-12-18] Respaldo: `.zip` con la base SQLite tal cual (sirve directo para análisis de datos) y las fotos.
 - [2026-12-18] La pantalla de venta se adapta: horizontal (teclado a la izquierda, productos a la derecha) o
   vertical. Android 16+ ignora el bloqueo de orientación en tablets, así que no se fija.
+
+- [2026-12-30] **Producto → tipo** (reemplaza a categoría → producto). El producto ("Facturas") tiene el modo de venta
+  y el precio; los tipos ("Tortas negras") son opcionales, solo nombre y foto, y usan el precio del producto.
+- [2026-12-30] En la venta, tocar un tipo le asigna todo lo cargado de ese producto que esté sin tipo; si no hay nada
+  sin tipo, suma uno (o pide gramos).
+- [2026-12-30] Base en versión 2, con `MIGRATION_1_2` (`data/Migrations.kt`): las categorías pasan a productos y los
+  productos viejos a tipos. La app ya tiene datos reales: **nunca** usar migración destructiva.
+- [2026-12-30] Tamaños: cortes de ancho en `ui/WindowSize.kt` y `FitText` para achicar el texto antes de cortarlo. La
+  tablet (601×1007 dp) usa letra del sistema grande. Formularios con `imePadding` + scroll para que el teclado no tape.
+- [2026-12-30] El aviso "Venta guardada" va sobre los productos: abajo tapaba los botones de cobro.
 
 ## Pendiente (próximos pasos)
 - Producción y sobrantes por día, y marcar productos **agotados** con la hora (sin marca = no se agotó).

@@ -19,7 +19,7 @@ object CashHistoryRoute
 object CatalogRoute
 
 @Serializable
-data class AddProductRoute(val categoryId: Long)
+object AddProductRoute
 
 @Serializable
 data class EditProductRoute(val productId: Long)

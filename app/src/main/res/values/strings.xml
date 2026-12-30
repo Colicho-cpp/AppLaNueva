@@ -41,25 +41,28 @@
     <string name="backspace">Borrar</string>
     <string name="clear_sale">Limpiar venta</string>
     <string name="sale_items_title">En esta venta</string>
-    <string name="sale_items_empty">Tocá un producto para sumarlo (opcional)</string>
     <string name="sale_saved">Venta guardada · %1$s · %2$s</string>
     <string name="undo">Deshacer</string>
     <string name="sale_undone">Venta eliminada</string>
-    <string name="no_categories">Todavía no hay productos cargados. Se pueden vender igual, solo con el monto.</string>
+    <string name="no_products">Todavía no hay productos cargados. Se pueden vender igual, solo con el monto.</string>
     <string name="go_to_catalog">Cargar productos</string>
-    <string name="category_empty">Esta categoría no tiene productos.</string>
     <string name="no_price">Sin precio</string>
-    <string name="per_kg">%1$s / kg</string>
+    <string name="per_kg">%1$s/kg</string>
+    <string name="per_unit">%1$s c/u</string>
+    <string name="types_of">¿Qué tipo de %1$s? (opcional)</string>
+    <string name="change_type">Cambiar tipo</string>
+    <string name="add_one">Sumar uno</string>
+    <string name="subtract_one">Restar uno</string>
 
-    <!-- Gramos -->
-    <string name="grams_title">%1$s · %2$s el kilo</string>
+    <!-- Cantidad -->
     <string name="grams_label">Gramos</string>
+    <string name="units_label">Cantidad</string>
+    <string name="line_total">Total %1$s</string>
+    <string name="accept">Aceptar</string>
     <string name="grams_eighth">Octavo</string>
     <string name="grams_quarter">Cuarto</string>
     <string name="grams_half">Medio</string>
     <string name="grams_kilo">Kilo</string>
-    <string name="grams_total">Total: %1$s</string>
-    <string name="add">Agregar</string>
 
     <!-- Ventas del día -->
     <string name="filter_all">Todas</string>
@@ -98,27 +101,34 @@
         <item quantity="other">%1$d ventas</item>
     </plurals>
 
-    <!-- Productos -->
-    <string name="categories">Categorías</string>
-    <string name="new_category">Nueva categoría</string>
-    <string name="edit_category">Editar categoría</string>
-    <string name="category_name">Nombre de la categoría</string>
-    <string name="delete_category_title">¿Eliminar la categoría?</string>
-    <string name="delete_category_body">Se ocultan la categoría y todos sus productos. Las ventas anteriores y el historial de precios se conservan.</string>
+    <!-- Productos y tipos -->
+    <string name="catalog_empty">Todavía no hay productos. Creá uno (ej. Facturas) con su precio y después agregale los tipos (ej. Tortas negras).</string>
     <string name="new_product">Nuevo producto</string>
     <string name="edit_product">Editar producto</string>
     <string name="product_name">Nombre</string>
-    <string name="category">Categoría</string>
     <string name="sold_by">Se vende</string>
     <string name="by_unit">Por unidad</string>
     <string name="by_grams">Por gramos</string>
     <string name="price_unit">Precio por unidad</string>
     <string name="price_kg">Precio por kilo</string>
+    <string name="price_for_all_types">Vale para todos los tipos</string>
     <string name="price_history">Historial de precios</string>
     <string name="price_history_empty">Se registra cada vez que cambia el precio.</string>
+    <string name="types">Tipos</string>
+    <string name="types_hint">Opcionales: sirven para anotar cuál se vendió. Todos usan el precio del producto.</string>
+    <string name="types_after_saving">Guardá el producto y después vas a poder agregar sus tipos.</string>
+    <string name="product_saved_add_types">Producto guardado. Ya podés agregar sus tipos.</string>
+    <string name="new_type">Nuevo tipo</string>
+    <string name="edit_type">Editar tipo</string>
+    <string name="no_types">Sin tipos</string>
+    <plurals name="type_count">
+        <item quantity="one">%1$d tipo</item>
+        <item quantity="other">%1$d tipos</item>
+    </plurals>
     <string name="delete_product_title">¿Eliminar el producto?</string>
-    <string name="delete_product_body">Deja de aparecer para vender. Las ventas anteriores y el historial de precios se conservan.</string>
+    <string name="delete_product_body">Se ocultan el producto y sus tipos. Las ventas anteriores y el historial de precios se conservan.</string>
+    <string name="delete_type_title">¿Eliminar el tipo?</string>
+    <string name="delete_type_body">Deja de aparecer para elegir. Las ventas anteriores se conservan.</string>
     <string name="name_required">Poné un nombre</string>
     <string name="price_required">Poné un precio mayor a cero</string>
-    <string name="select_category">Elegí una categoría a la izquierda o creá una nueva.</string>
 </resources>
